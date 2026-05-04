@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>九星気学 本命星・月命星 計算</title>
+<style>
+  body { font-family: sans-serif; background: #fff; color: #222; margin: 0; padding: 1rem; }
+  .calc-wrap { max-width: 480px; margin: 0 auto; padding: 1.5rem 0; }
+  .calc-title { font-size: 20px; font-weight: 500; margin: 0 0 0.25rem; }
+  .calc-sub { font-size: 14px; color: #666; margin: 0 0 1.5rem; }
+  .field-label { font-size: 13px; color: #666; margin: 0 0 6px; display: block; }
+  .field-row { margin-bottom: 1rem; }
+  .date-inputs { display: flex; gap: 8px; }
+  .date-inputs input { width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 8px; font-size: 15px; box-sizing: border-box; }
+  .date-inputs input:first-child { max-width: 90px; }
+  .date-inputs input:nth-child(2), .date-inputs input:nth-child(3) { max-width: 70px; }
+  .gender-row { display: flex; gap: 12px; }
+  .gender-btn { flex: 1; padding: 8px; border: 1px solid #ccc; border-radius: 8px; background: #fff; color: #222; font-size: 14px; cursor: pointer; }
+  .gender-btn.active { background: #e8f0fe; color: #1a5dc8; border-color: #1a5dc8; }
+  .calc-btn { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 8px; background: #fff; color: #222; font-size: 15px; font-weight: 500; cursor: pointer; margin-top: 0.5rem; }
+  .calc-btn:hover { background: #f5f5f5; }
+  .result-wrap { margin-top: 1.5rem; display: none; }
+  .result-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .result-card { background: #f5f5f5; border-radius: 12px; padding: 1rem 1.25rem; border: 1px solid #e0e0e0; }
+  .result-card-label { font-size: 12px; color: #666; margin: 0 0 6px; }
+  .result-card-star { font-size: 17px; font-weight: 500; margin: 0; }
+  .error-msg { font-size: 13px; color: #c00; margin-top: 0.75rem; display: none; }
+  .setsubun-note { font-size: 12px; color: #666; margin-top: 0.5rem; display: none; }
+</style>
+</head>
+<body>
+<div class="calc-wrap">
+  <p class="calc-title">本命星・月命星 計算</p>
+  <p class="calc-sub">生年月日と性別を入力してください</p>
+
+  <div class="field-row">
+    <span class="field-label">生年月日</span>
+    <div class="date-inputs">
+      <input type="number" id="year" placeholder="西暦" min="1900" max="2100">
+      <input type="number" id="month" placeholder="月" min="1" max="12">
+      <input type="number" id="day" placeholder="日" min="1" max="31">
+    </div>
+  </div>
+
+  <div class="field-row">
+    <span class="field-label">性別</span>
+    <div class="gender-row">
+      <button class="gender-btn" id="btn-male" onclick="selectGender('male')">男性</button>
+      <button class="gender-btn" id="btn-female" onclick="selectGender('female')">女性</button>
+    </div>
+  </div>
+
+  <button class="calc-btn" onclick="calculate()">計算する</button>
+  <p class="error-msg" id="error-msg"></p>
+
+  <div class="result-wrap" id="result-wrap">
+    <div class="result-grid">
+      <div class="result-card">
+        <p class="result-card-label">本命星</p>
+        <p class="result-card-star" id="honmei-result">—</p>
+      </div>
+      <div class="result-card">
+        <p class="result-card-label">月命星</p>
+        <p class="result-card-star" id="tsukimei-result">—</p>
+      </div>
+    </div>
+    <p class="setsubun-note" id="setsubun-note"></p>
+  </div>
+</div>
+
+<script>
+const STARS = ['一白水星','二黒土星','三碧木星','四緑木星','五黄土星','六白金星','七赤金星','八白土星','九紫火星'];
+
+const SERIES = {
+  '一白水星': { magic: 10 },
+  '四緑木星': { magic: 10 },
+  '七赤金星': { magic: 10 },
+  '二黒土星': { magic: 13 },
+  '五黄土星': { magic: 13 },
+  '八白土星': { magic: 13 },
+  '三碧木星': { magic: 16 },
+  '六白金星': { magic: 16 },
+  '九紫火星': { magic: 16 },
+};
+
+const SAME_STAR_REPLACE = {
+  '一白水星': '九紫火星',
+  '二黒土星': '六白金星',
+  '三碧木星': '四緑木星',
+  '四緑木星': '三碧木星',
+  '六白金星': '二黒土星',
+  '七赤金星': '八白土星',
+  '八白土星': '九紫火星',
+  '九紫火星': '一白水星',
+};
+
+const SETSUBUN_DATES = {
+  1900:2,1901:4,1902:4,1903:5,1904:5,1905:4,1906:4,1907:5,1908:5,1909:4,
+  1910:4,1911:5,1912:5,1913:4,1914:4,1915:5,1916:5,1917:4,1918:4,1919:5,
+  1920:5,1921:4,1922:4,1923:5,1924:5,1925:4,1926:4,1927:5,1928:5,1929:4,
+  1930:4,1931:5,1932:5,1933:4,1934:4,1935:5,1936:5,1937:4,1938:4,1939:5,
+  1940:5,1941:3,1942:4,1943:4,1944:5,1945:4,1946:4,1947:4,1948:5,1949:4,
+  1950:4,1951:4,1952:5,1953:4,1954:4,1955:4,1956:5,1957:4,1958:3,1959:4,
+  1960:5,1961:4,1962:3,1963:4,1964:5,1965:4,1966:3,1967:4,1968:5,1969:4,
+  1970:3,1971:4,1972:4,1973:3,1974:4,1975:4,1976:4,1977:3,1978:4,1979:4,
+  1980:4,1981:3,1982:4,1983:4,1984:4,1985:3,1986:4,1987:4,1988:4,1989:3,
+  1990:4,1991:4,1992:4,1993:3,1994:4,1995:4,1996:4,1997:4,1998:4,1999:4,
+  2000:4,2001:3,2002:4,2003:4,2004:4,2005:3,2006:4,2007:4,2008:4,2009:3,
+  2010:4,2011:4,2012:4,2013:3,2014:4,2015:4,2016:4,2017:3,2018:4,2019:4,
+  2020:4,2021:3,2022:4,2023:4,2024:4,2025:3,2026:3,2027:4,2028:4,2029:3,
+  2030:4,2031:4,2032:4,2033:3,2034:4,2035:4,2036:4,2037:3,2038:4,2039:4,
+  2040:4,2041:3,2042:4,2043:4,2044:4,2045:3,2046:4,2047:4,2048:4,2049:3,
+  2050:4
+};
+
+const MONTH_RANGES = [
+  { start: [2,4], end: [3,5] },
+  { start: [3,6], end: [4,4] },
+  { start: [4,5], end: [5,5] },
+  { start: [5,6], end: [6,5] },
+  { start: [6,6], end: [7,6] },
+  { start: [7,7], end: [8,7] },
+  { start: [8,8], end: [9,7] },
+  { start: [9,8], end: [10,8] },
+  { start: [10,9], end: [11,7] },
+  { start: [11,8], end: [12,6] },
+  { start: [12,7], end: [1,5] },
+  { start: [1,6], end: [2,3] },
+];
+
+let selectedGender = null;
+
+function selectGender(g) {
+  selectedGender = g;
+  document.getElementById('btn-male').classList.toggle('active', g === 'male');
+  document.getElementById('btn-female').classList.toggle('active', g === 'female');
+}
+
+function sumDigits(n) {
+  let s = 0;
+  String(n).split('').forEach(d => s += parseInt(d));
+  return s;
+}
+
+function calcHonmei(year) {
+  let s = sumDigits(year);
+  while (s > 9) s = sumDigits(s);
+  let r = 11 - s;
+  if (r === 10) r = 1;
+  if (r === 11) r = sumDigits(11);
+  if (r > 9) { let t = 0; String(r).split('').forEach(d => t += parseInt(d)); r = t; }
+  return STARS[r - 1];
+}
+
+function getMonthIndex(month, day) {
+  for (let i = 0; i < MONTH_RANGES.length; i++) {
+    const r = MONTH_RANGES[i];
+    const [sm, sd] = r.start;
+    const [em, ed] = r.end;
+    if (month === sm && day >= sd) return i;
+    if (month === em && day <= ed) return i;
+    if (sm < em && month > sm && month < em) return i;
+    if (sm > em) {
+      if (month > sm || month < em) return i;
+      if (month === em && day <= ed) return i;
+    }
+  }
+  return -1;
+}
+
+function calcTsukimei(honmei, month, day) {
+  const magic = SERIES[honmei].magic;
+  let idx = getMonthIndex(month, day);
+  let monthNum = idx + 2;
+  if (monthNum > 13) monthNum -= 12;
+  let r = magic - monthNum;
+  if (r <= 0) r += 9;
+  while (r > 9) { let t = 0; String(r).split('').forEach(d => t += parseInt(d)); r = t; }
+  return STARS[r - 1];
+}
+
+function calculate() {
+  const year = parseInt(document.getElementById('year').value);
+  const month = parseInt(document.getElementById('month').value);
+  const day = parseInt(document.getElementById('day').value);
+  const errEl = document.getElementById('error-msg');
+  const resultWrap = document.getElementById('result-wrap');
+  const noteEl = document.getElementById('setsubun-note');
+
+  errEl.style.display = 'none';
+  resultWrap.style.display = 'none';
+  noteEl.style.display = 'none';
+
+  if (!year || !month || !day) { errEl.textContent = '生年月日をすべて入力してください'; errEl.style.display = 'block'; return; }
+  if (!selectedGender) { errEl.textContent = '性別を選択してください'; errEl.style.display = 'block'; return; }
+
+  let calcYear = year;
+  const setsubunDay = SETSUBUN_DATES[year] || 4;
+  const beforeSetsubun = month === 1 || (month === 2 && day < setsubunDay);
+  if (beforeSetsubun) {
+    calcYear = year - 1;
+    noteEl.textContent = '節分前のため、' + (year - 1) + '年生まれとして計算しています';
+    noteEl.style.display = 'block';
+  }
+
+  let honmei = calcHonmei(calcYear);
+  let tsukimei = calcTsukimei(honmei, month, day);
+
+  if (honmei === tsukimei) {
+    if (honmei === '五黄土星') {
+      tsukimei = selectedGender === 'female' ? '六白金星' : '七赤金星';
+    } else if (SAME_STAR_REPLACE[honmei]) {
+      tsukimei = SAME_STAR_REPLACE[honmei];
+    }
+  }
+
+  document.getElementById('honmei-result').textContent = honmei;
+  document.getElementById('tsukimei-result').textContent = tsukimei;
+  resultWrap.style.display = 'block';
+}
+</script>
+</body>
+</html>
