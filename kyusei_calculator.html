@@ -27,12 +27,18 @@
   .result-card-star { font-size: 17px; font-weight: 500; margin: 0; }
   .error-msg { font-size: 13px; color: #c00; margin-top: 0.75rem; display: none; }
   .setsubun-note { font-size: 12px; color: #666; margin-top: 0.5rem; display: none; }
+  #time-row { background: #f5f5f5; padding: 12px; border-radius: 8px; margin-bottom: 16px; }
+  #birth-time { font-size: 16px; padding: 6px; }
+  #time-help, .guide, .setsubun-note, .calc-sub { font-size: 14px; line-height: 1.65; color: #505050; }
+  .result-card { padding: 14px 10px; }
+  .setsubun-note { white-space: pre-line; }
+  .guide { margin-top: 24px; padding-top: 12px; border-top: 1px solid #ddd; }
 </style>
 </head>
 <body>
 <div class="calc-wrap">
   <p class="calc-title">本命星・月命星 計算</p>
-  <p class="calc-sub">生年月日と性別を入力してください</p>
+  <p class="calc-sub">日本国内出生の方が対象です。日本標準時（JST）で入力してください。海外出生の場合は、出生地と時刻の基準を別途ご確認ください。</p>
 
   <div class="field-row">
     <span class="field-label">生年月日</span>
@@ -44,6 +50,11 @@
   </div>
 
   <div class="field-row">
+    <div id="time-row" hidden>
+      <label class="field-label" for="birth-time">出生時刻（JST・任意）</label>
+      <input id="birth-time" type="time" step="60" aria-describedby="time-help">
+      <p id="time-help">立春当日です。時刻が不明なら空欄のまま計算すると、本命星の候補を2つ表示します。</p>
+    </div>
     <span class="field-label">性別</span>
     <div class="gender-row">
       <button class="gender-btn" id="btn-male" onclick="selectGender('male')">男性</button>
@@ -52,9 +63,9 @@
   </div>
 
   <button class="calc-btn" onclick="calculate()">計算する</button>
-  <p class="error-msg" id="error-msg"></p>
+  <p class="error-msg" id="error-msg" role="alert"></p>
 
-  <div class="result-wrap" id="result-wrap">
+  <div class="result-wrap" id="result-wrap" role="status">
     <div class="result-grid">
       <div class="result-card">
         <p class="result-card-label">本命星</p>
@@ -67,6 +78,11 @@
     </div>
     <p class="setsubun-note" id="setsubun-note"></p>
   </div>
+  <p class="guide">九星気学では、立春に年が切り替わります。日時は年によって異なります。立春当日で出生時刻が不明な場合、本命星は2候補を表示し、月命星は保留します。</p>
+  <p class="guide"><strong>月命星について</strong><br>現在は従来の簡易判定を使用し、毎年同じ日を月の切り替わり（節入り）としています。節入りの前後に生まれた方は、実際の節入り日時で判定した場合と月命星が異なることがあります。</p>
+  <details class="guide"><summary>立春の出典と対応年</summary>
+    1900〜2100年のうち確認済みの年が対象です。国立天文台の<a href="https://eco.mtk.nao.ac.jp/cgi-bin/koyomi/cande/phenomena_sy.cgi?lst=9">二十四節気・雑節（長期版）</a>と<a href="https://eco.mtk.nao.ac.jp/koyomi/yoko/">暦要項</a>を参照しています。将来の値は変更される場合があります。
+  </details>
 </div>
 
 <script>
@@ -95,23 +111,209 @@ const SAME_STAR_REPLACE = {
   '九紫火星': '一白水星',
 };
 
-const SETSUBUN_DATES = {
-  1900:2,1901:4,1902:4,1903:5,1904:5,1905:4,1906:4,1907:5,1908:5,1909:4,
-  1910:4,1911:5,1912:5,1913:4,1914:4,1915:5,1916:5,1917:4,1918:4,1919:5,
-  1920:5,1921:4,1922:4,1923:5,1924:5,1925:4,1926:4,1927:5,1928:5,1929:4,
-  1930:4,1931:5,1932:5,1933:4,1934:4,1935:5,1936:5,1937:4,1938:4,1939:5,
-  1940:5,1941:3,1942:4,1943:4,1944:5,1945:4,1946:4,1947:4,1948:5,1949:4,
-  1950:4,1951:4,1952:5,1953:4,1954:4,1955:4,1956:5,1957:4,1958:3,1959:4,
-  1960:5,1961:4,1962:3,1963:4,1964:5,1965:4,1966:3,1967:4,1968:5,1969:4,
-  1970:3,1971:4,1972:4,1973:3,1974:4,1975:4,1976:4,1977:3,1978:4,1979:4,
-  1980:4,1981:3,1982:4,1983:4,1984:4,1985:3,1986:4,1987:4,1988:4,1989:3,
-  1990:4,1991:4,1992:4,1993:3,1994:4,1995:4,1996:4,1997:4,1998:4,1999:4,
-  2000:4,2001:3,2002:4,2003:4,2004:4,2005:3,2006:4,2007:4,2008:4,2009:3,
-  2010:4,2011:4,2012:4,2013:3,2014:4,2015:4,2016:4,2017:3,2018:4,2019:4,
-  2020:4,2021:3,2022:4,2023:4,2024:4,2025:3,2026:3,2027:4,2028:4,2029:3,
-  2030:4,2031:4,2032:4,2033:3,2034:4,2035:4,2036:4,2037:3,2038:4,2039:4,
-  2040:4,2041:3,2042:4,2043:4,2044:4,2045:3,2046:4,2047:4,2048:4,2049:3,
-  2050:4
+// 国立天文台、JST。年別のURLと取得日時は risshun.csv を参照。
+const RISSHUN = {
+  1900: {day: 4, time: '14:51'},
+  1901: {day: 4, time: '20:40'},
+  1902: {day: 5, time: '02:38'},
+  1903: {day: 5, time: '08:31'},
+  1904: {day: 5, time: '14:24'},
+  1905: {day: 4, time: '20:16'},
+  1906: {day: 5, time: '02:04'},
+  1907: {day: 5, time: '07:59'},
+  1908: {day: 5, time: '13:47'},
+  1909: {day: 4, time: '19:33'},
+  1910: {day: 5, time: '01:27'},
+  1911: {day: 5, time: '07:10'},
+  1912: {day: 5, time: '12:54'},
+  1913: {day: 4, time: '18:43'},
+  1914: {day: 5, time: '00:29'},
+  1915: {day: 5, time: '06:25'},
+  1916: {day: 5, time: '12:14'},
+  1917: {day: 4, time: '17:58'},
+  1918: {day: 4, time: '23:53'},
+  1919: {day: 5, time: '05:39'},
+  1920: {day: 5, time: '11:26'},
+  1921: {day: 4, time: '17:20'},
+  1922: {day: 4, time: '23:06'},
+  1923: {day: 5, time: '05:00'},
+  1924: {day: 5, time: '10:50'},
+  1925: {day: 4, time: '16:37'},
+  1926: {day: 4, time: '22:38'},
+  1927: {day: 5, time: '04:30'},
+  1928: {day: 5, time: '10:16'},
+  1929: {day: 4, time: '16:09'},
+  1930: {day: 4, time: '21:51'},
+  1931: {day: 5, time: '03:41'},
+  1932: {day: 5, time: '09:29'},
+  1933: {day: 4, time: '15:09'},
+  1934: {day: 4, time: '21:04'},
+  1935: {day: 5, time: '02:49'},
+  1936: {day: 5, time: '08:29'},
+  1937: {day: 4, time: '14:26'},
+  1938: {day: 4, time: '20:15'},
+  1939: {day: 5, time: '02:10'},
+  1940: {day: 5, time: '08:08'},
+  1941: {day: 4, time: '13:50'},
+  1942: {day: 4, time: '19:49'},
+  1943: {day: 5, time: '01:40'},
+  1944: {day: 5, time: '07:23'},
+  1945: {day: 4, time: '13:19'},
+  1946: {day: 4, time: '19:04'},
+  1947: {day: 5, time: '00:50'},
+  1948: {day: 5, time: '06:42'},
+  1949: {day: 4, time: '12:23'},
+  1950: {day: 4, time: '18:21'},
+  1951: {day: 5, time: '00:13'},
+  1952: {day: 5, time: '05:53'},
+  1953: {day: 4, time: '11:46'},
+  1954: {day: 4, time: '17:31'},
+  1955: {day: 4, time: '23:18'},
+  1956: {day: 5, time: '05:12'},
+  1957: {day: 4, time: '10:55'},
+  1958: {day: 4, time: '16:49'},
+  1959: {day: 4, time: '22:42'},
+  1960: {day: 5, time: '04:23'},
+  1961: {day: 4, time: '10:22'},
+  1962: {day: 4, time: '16:17'},
+  1963: {day: 4, time: '22:08'},
+  1964: {day: 5, time: '04:05'},
+  1965: {day: 4, time: '09:46'},
+  1966: {day: 4, time: '15:38'},
+  1967: {day: 4, time: '21:31'},
+  1968: {day: 5, time: '03:07'},
+  1969: {day: 4, time: '08:59'},
+  1970: {day: 4, time: '14:46'},
+  1971: {day: 4, time: '20:25'},
+  1972: {day: 5, time: '02:20'},
+  1973: {day: 4, time: '08:04'},
+  1974: {day: 4, time: '14:00'},
+  1975: {day: 4, time: '19:59'},
+  1976: {day: 5, time: '01:39'},
+  1977: {day: 4, time: '07:33'},
+  1978: {day: 4, time: '13:27'},
+  1979: {day: 4, time: '19:12'},
+  1980: {day: 5, time: '01:09'},
+  1981: {day: 4, time: '06:55'},
+  1982: {day: 4, time: '12:45'},
+  1983: {day: 4, time: '18:40'},
+  1984: {day: 5, time: '00:19'},
+  1985: {day: 4, time: '06:12'},
+  1986: {day: 4, time: '12:08'},
+  1987: {day: 4, time: '17:52'},
+  1988: {day: 4, time: '23:43'},
+  1989: {day: 4, time: '05:27'},
+  1990: {day: 4, time: '11:14'},
+  1991: {day: 4, time: '17:08'},
+  1992: {day: 4, time: '22:48'},
+  1993: {day: 4, time: '04:37'},
+  1994: {day: 4, time: '10:31'},
+  1995: {day: 4, time: '16:13'},
+  1996: {day: 4, time: '22:08'},
+  1997: {day: 4, time: '04:02'},
+  1998: {day: 4, time: '09:57'},
+  1999: {day: 4, time: '15:57'},
+  2000: {day: 4, time: '21:40'},
+  2001: {day: 4, time: '03:29'},
+  2002: {day: 4, time: '09:24'},
+  2003: {day: 4, time: '15:05'},
+  2004: {day: 4, time: '20:56'},
+  2005: {day: 4, time: '02:43'},
+  2006: {day: 4, time: '08:27'},
+  2007: {day: 4, time: '14:18'},
+  2008: {day: 4, time: '20:00'},
+  2009: {day: 4, time: '01:50'},
+  2010: {day: 4, time: '07:48'},
+  2011: {day: 4, time: '13:33'},
+  2012: {day: 4, time: '19:22'},
+  2013: {day: 4, time: '01:13'},
+  2014: {day: 4, time: '07:03'},
+  2015: {day: 4, time: '12:58'},
+  2016: {day: 4, time: '18:46'},
+  2017: {day: 4, time: '00:34'},
+  2018: {day: 4, time: '06:28'},
+  2019: {day: 4, time: '12:14'},
+  2020: {day: 4, time: '18:03'},
+  2021: {day: 3, time: '23:59'},
+  2022: {day: 4, time: '05:51'},
+  2023: {day: 4, time: '11:43'},
+  2024: {day: 4, time: '17:27'},
+  2025: {day: 3, time: '23:10'},
+  2026: {day: 4, time: '05:02'},
+  2027: {day: 4, time: '10:46'},
+  2028: {day: 4, time: '16:31'},
+  2029: {day: 3, time: '22:21'},
+  2030: {day: 4, time: '04:08'},
+  2031: {day: 4, time: '09:58'},
+  2032: {day: 4, time: '15:49'},
+  2033: {day: 3, time: '21:42'},
+  2034: {day: 4, time: '03:41'},
+  2035: {day: 4, time: '09:32'},
+  2036: {day: 4, time: '15:20'},
+  2037: {day: 3, time: '21:12'},
+  2038: {day: 4, time: '03:04'},
+  2039: {day: 4, time: '08:53'},
+  2040: {day: 4, time: '14:40'},
+  2041: {day: 3, time: '20:25'},
+  2042: {day: 4, time: '02:13'},
+  2043: {day: 4, time: '07:59'},
+  2044: {day: 4, time: '13:44'},
+  2045: {day: 3, time: '19:36'},
+  2046: {day: 4, time: '01:31'},
+  2047: {day: 4, time: '07:18'},
+  2048: {day: 4, time: '13:05'},
+  2049: {day: 3, time: '18:53'},
+  2050: {day: 4, time: '00:44'},
+  2051: {day: 4, time: '06:36'},
+  2052: {day: 4, time: '12:23'},
+  2053: {day: 3, time: '18:13'},
+  2054: {day: 4, time: '00:08'},
+  2055: {day: 4, time: '05:56'},
+  2056: {day: 4, time: '11:47'},
+  2057: {day: 3, time: '17:43'},
+  2058: {day: 3, time: '23:35'},
+  2059: {day: 4, time: '05:24'},
+  2060: {day: 4, time: '11:09'},
+  2061: {day: 3, time: '16:54'},
+  2062: {day: 3, time: '22:47'},
+  2063: {day: 4, time: '04:32'},
+  2064: {day: 4, time: '10:15'},
+  2065: {day: 3, time: '16:04'},
+  2066: {day: 3, time: '21:50'},
+  2067: {day: 4, time: '03:38'},
+  2068: {day: 4, time: '09:30'},
+  2069: {day: 3, time: '15:21'},
+  2070: {day: 3, time: '21:22'},
+  2071: {day: 4, time: '03:11'},
+  2072: {day: 4, time: '08:58'},
+  2073: {day: 3, time: '14:53'},
+  2074: {day: 3, time: '20:42'},
+  2075: {day: 4, time: '02:31'},
+  2076: {day: 4, time: '08:21'},
+  2077: {day: 3, time: '14:04'},
+  2078: {day: 3, time: '19:58'},
+  2079: {day: 4, time: '01:44'},
+  2080: {day: 4, time: '07:29'},
+  2081: {day: 3, time: '13:27'},
+  2082: {day: 3, time: '19:13'},
+  2083: {day: 4, time: '00:59'},
+  2084: {day: 4, time: '06:48'},
+  2085: {day: 3, time: '12:31'},
+  2086: {day: 3, time: '18:27'},
+  2087: {day: 4, time: '00:16'},
+  2088: {day: 4, time: '05:59'},
+  2089: {day: 3, time: '11:56'},
+  2090: {day: 3, time: '17:43'},
+  2091: {day: 3, time: '23:32'},
+  2092: {day: 4, time: '05:30'},
+  2093: {day: 3, time: '11:20'},
+  2094: {day: 3, time: '17:18'},
+  2095: {day: 3, time: '23:08'},
+  2096: {day: 4, time: '04:48'},
+  2097: {day: 3, time: '10:43'},
+  2098: {day: 3, time: '16:30'},
+  2099: {day: 3, time: '22:11'},
+  2100: {day: 4, time: '04:02'},
 };
 
 const MONTH_RANGES = [
@@ -132,6 +334,7 @@ const MONTH_RANGES = [
 let selectedGender = null;
 
 function selectGender(g) {
+  clearResult();
   selectedGender = g;
   document.getElementById('btn-male').classList.toggle('active', g === 'male');
   document.getElementById('btn-female').classList.toggle('active', g === 'female');
@@ -180,29 +383,74 @@ function calcTsukimei(honmei, month, day) {
   return STARS[r - 1];
 }
 
+const field = id => document.getElementById(id);
+const timeInput = field('birth-time');
+
+function clearResult() {
+  field('result-wrap').style.display = 'none';
+  field('error-msg').style.display = 'none';
+  field('setsubun-note').textContent = '';
+  field('honmei-result').textContent = '';
+  field('tsukimei-result').textContent = '';
+}
+
+function readDate() {
+  const [year, month, day] = ['year', 'month', 'day'].map(id => field(id).valueAsNumber);
+  const boundary = RISSHUN[year];
+  const isBoundary = !!boundary && month === 2 && day === boundary.day;
+  return {year, month, day, boundary, isBoundary};
+}
+
+for (const id of ['year', 'month', 'day']) {
+  field(id).addEventListener('input', () => {
+    clearResult();
+    timeInput.value = '';
+    field('time-row').hidden = !readDate().isBoundary;
+  });
+}
+timeInput.addEventListener('input', clearResult);
+
+function showError(message) {
+  field('error-msg').textContent = message;
+  field('error-msg').style.display = 'block';
+}
+
 function calculate() {
-  const year = parseInt(document.getElementById('year').value);
-  const month = parseInt(document.getElementById('month').value);
-  const day = parseInt(document.getElementById('day').value);
-  const errEl = document.getElementById('error-msg');
-  const resultWrap = document.getElementById('result-wrap');
-  const noteEl = document.getElementById('setsubun-note');
-
-  errEl.style.display = 'none';
-  resultWrap.style.display = 'none';
-  noteEl.style.display = 'none';
-
-  if (!year || !month || !day) { errEl.textContent = '生年月日をすべて入力してください'; errEl.style.display = 'block'; return; }
-  if (!selectedGender) { errEl.textContent = '性別を選択してください'; errEl.style.display = 'block'; return; }
-
-  let calcYear = year;
-  const setsubunDay = SETSUBUN_DATES[year] || 4;
-  const beforeSetsubun = month === 1 || (month === 2 && day < setsubunDay);
-  if (beforeSetsubun) {
-    calcYear = year - 1;
-    noteEl.textContent = '節分前のため、' + (year - 1) + '年生まれとして計算しています';
-    noteEl.style.display = 'block';
+  clearResult();
+  const {year, month, day, boundary, isBoundary} = readDate();
+  if (![year, month, day].every(Number.isInteger)) return showError('生年月日を整数で入力してください。');
+  if (!boundary) return showError('この年は立春データが確認できないため対象外です。');
+  const leap = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+  const days = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  if (month < 1 || month > 12 || day < 1 || day > days[month - 1]) {
+    return showError('存在しない日付です。生年月日をご確認ください。');
   }
+  if (!selectedGender) return showError('性別を選択してください。');
+  const resultWrap = field('result-wrap');
+  const noteEl = field('setsubun-note');
+  noteEl.style.display = 'block';
+  const label = year + '年の立春は2月' + boundary.day + '日 ' + boundary.time + '（JST）です。';
+  noteEl.textContent = label;
+  if (isBoundary) {
+    if (!timeInput.validity.valid) return showError('出生時刻は時と分を入力するか、空欄にしてください。');
+    if (!timeInput.value) {
+      const previous = calcHonmei(year - 1);
+      const current = calcHonmei(year);
+      field('honmei-result').textContent = previous + ' ／ ' + current;
+      field('tsukimei-result').textContent = '保留';
+      noteEl.textContent += '\n' + boundary.time + 'より前は' + previous + '、同時刻以降は' + current + 'です。出生時刻がわかれば入力して再計算してください。';
+      resultWrap.style.display = 'block';
+      return;
+    }
+    if (timeInput.value === boundary.time) {
+      noteEl.textContent += '\n公表分と同じため当年として表示しています。秒単位の厳密な判定は要確認です。';
+    }
+  }
+  // 同じJSTのゼロ埋め HH:mm を比較。端末のタイムゾーンに依存しない。
+  const before = month === 1 || (month === 2 && day < boundary.day)
+    || (isBoundary && timeInput.value < boundary.time);
+  const calcYear = before ? year - 1 : year;
+  if (before) noteEl.textContent += '\n立春前のため' + calcYear + '年の本命星を表示しています。';
 
   let honmei = calcHonmei(calcYear);
   let tsukimei = calcTsukimei(honmei, month, day);
